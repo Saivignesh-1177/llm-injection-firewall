@@ -1,9 +1,15 @@
-"""CLI: python -m pifw "text"  |  python -m pifw --eval data/eval.jsonl"""
+"""CLI: python -m pifw "text"  |  python -m pifw --eval data/eval.jsonl
+
+Exit codes: 0 allow or review, 2 block. With --eval: 0 at or above the gate, 1 below it.
+"""
 import argparse
 import json
 import sys
 
 from .scanner import scan
+
+# --eval exits 1 when precision or recall on the labeled set is below this.
+EVAL_GATE = 0.90
 
 
 def evaluate(path: str) -> dict:
@@ -37,7 +43,12 @@ def main(argv=None) -> int:
     ap.add_argument("--eval", metavar="JSONL", help="run the labeled evaluation set")
     args = ap.parse_args(argv)
     if args.eval:
-        print(json.dumps(evaluate(args.eval), indent=2))
+        metrics = evaluate(args.eval)
+        print(json.dumps(metrics, indent=2))
+        low = [k for k in ("precision", "recall") if metrics[k] < EVAL_GATE]
+        if low:
+            print(f"eval gate failed: {', '.join(low)} below {EVAL_GATE:.2f}", file=sys.stderr)
+            return 1
         return 0
     text = args.text if args.text is not None else sys.stdin.read()
     res = scan(text, source=args.source)

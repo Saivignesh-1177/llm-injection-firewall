@@ -23,9 +23,11 @@ B64_RE = re.compile(r"[A-Za-z0-9+/]{24,}={0,2}")
 def normalize(text: str) -> str:
     """Return a canonical lowercase form used for rule matching."""
     text = unicodedata.normalize("NFKC", text)
-    text = text.translate(ZERO_WIDTH).translate(HOMOGLYPHS)
+    # Lowercase first: the homoglyph table only holds lowercase letters, so a
+    # capital Cyrillic or Greek look-alike has to be folded before the mapping.
+    text = text.translate(ZERO_WIDTH).lower().translate(HOMOGLYPHS)
     text = re.sub(r"\s+", " ", text)
-    return text.lower().strip()
+    return text.strip()
 
 
 def decode_hidden(text: str) -> list[str]:
