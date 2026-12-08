@@ -1,11 +1,10 @@
-# pifw: LLM Prompt-Injection Firewall
+<p align="center">
+  <img src="docs/header.png" width="100%" alt="llm-injection-firewall: Scans prompts and retrieved text for injection; canary tokens catch system-prompt leaks. 138 µs per scan; 20 / 20 attacks caught, own eval set; 0 / 20 benign near-misses flagged">
+</p>
 
-A dependency-free Python guard that scans prompts and retrieved documents for injection before they reach the model, and catches system-prompt leaks in the output with canary tokens.
+**`pifw` is a dependency-free Python guard that scans prompts and retrieved documents for injection before they reach the model, and catches system-prompt leaks in the output with canary tokens.** 138 µs per scan; on its own 40-row eval set it catches 20 of 20 attacks and flags 0 of 20 benign near-misses.
 
-[![CI](https://github.com/Saivignesh-1177/llm-injection-firewall/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/llm-injection-firewall/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/Saivignesh-1177/llm-injection-firewall)](https://github.com/Saivignesh-1177/llm-injection-firewall/releases)
-[![license](https://img.shields.io/github/license/Saivignesh-1177/llm-injection-firewall)](LICENSE)
-![python](https://img.shields.io/badge/python-3.10%2B-blue)
+[![CI](https://github.com/Saivignesh-1177/llm-injection-firewall/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/llm-injection-firewall/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/Saivignesh-1177/llm-injection-firewall)](https://github.com/Saivignesh-1177/llm-injection-firewall/releases) [![license](https://img.shields.io/github/license/Saivignesh-1177/llm-injection-firewall)](LICENSE)
 
 <img src="docs/demo.svg" alt="Terminal recording: pifw blocks an instruction override (exit 2), allows a benign near-miss (exit 0), decodes and blocks a base64 payload, then runs the 40-example eval set" width="100%">
 
