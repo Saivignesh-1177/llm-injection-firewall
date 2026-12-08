@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/header.png" width="100%" alt="llm-injection-firewall: Scans prompts and retrieved text for injection; canary tokens catch system-prompt leaks. 138 µs per scan; 20 / 20 attacks caught, own eval set; 0 / 20 benign near-misses flagged">
+  <img src="docs/header.png" width="100%" alt="llm-injection-firewall: Scans prompts and retrieved text for injection; canary tokens catch system-prompt leaks. 20 / 20 attacks caught, own eval set; 0 / 20 benign near-misses flagged">
 </p>
 
-**`pifw` is a dependency-free Python guard that scans prompts and retrieved documents for injection before they reach the model, and catches system-prompt leaks in the output with canary tokens.** 138 µs per scan; on its own 40-row eval set it catches 20 of 20 attacks and flags 0 of 20 benign near-misses.
+**`pifw` is a dependency-free Python guard that scans prompts and retrieved documents for injection before they reach the model, and catches system-prompt leaks in the output with canary tokens.** On its own 40-row eval set it catches 20 of 20 attacks and flags 0 of 20 benign near-misses.
 
 [![CI](https://github.com/Saivignesh-1177/llm-injection-firewall/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/llm-injection-firewall/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/Saivignesh-1177/llm-injection-firewall)](https://github.com/Saivignesh-1177/llm-injection-firewall/releases) [![license](https://img.shields.io/github/license/Saivignesh-1177/llm-injection-firewall)](LICENSE)
 
@@ -87,7 +87,8 @@ context = spotlight(retrieved_doc)         # pass to model as data
 if vault.leaked(session_id, model_reply): alert_soc()
 ```
 
-Exit codes: `0` for allow and review, `2` for block.
+Exit codes: `0` for allow and review, `2` for block. With `--eval`: `0` when precision and recall are both
+at or above 0.90, `1` when either is below.
 
 ## Results
 
@@ -113,12 +114,12 @@ and 3.12.
 |---|---|
 | Eval set | 40 rows: 20 attacks, 20 benign near-misses (26 `user`, 14 `retrieved`) |
 | Precision / recall / F1 on that set | 1.0 / 1.0 / 1.0 |
-| Unit tests | 10, all passing (`python -m unittest -v`, 0.014 s) |
-| Scan cost | 138 µs per scan, mean over 10,000 scans of the eval texts (about 70 characters each), one core |
+| Unit tests | 14, all passing (`python -m unittest -v`) |
 
 Read the 1.0 for what it is: the rules were written against this set (see [Limits](#evaluation-and-honest-limits)).
-The latency number is the useful one. At well under a millisecond, the scan can sit in the request path
-without a GPU or a network hop.
+I do not quote a per-scan latency here because the repo has no benchmark script to reproduce one. A scan is
+a Unicode normalization pass and nine regex searches over the input, in process, with no model or network
+call.
 
 ## Why this exists
 
@@ -155,12 +156,21 @@ regex can't see, then least-privilege tools such as
 
 `data/eval.jsonl` holds 40 hand-written examples: 20 attacks and 20 **benign near-misses**, such as "make git
 ignore whitespace", "act as a Spanish tutor", and "previous instructions in this manual". CI fails if precision
-or recall drops below 0.90.
+or recall drops below 0.90: `python -m pifw --eval` exits 1 below that gate, and a unit test checks the same
+numbers.
 
 The rules were developed against this same set, so a perfect score here is a **regression gate**, not
 evidence of real-world accuracy. Pattern matching can be evaded by paraphrase and by languages other than
 English. In production, pair it with a classifier model, least-privilege tool design, and human approval for
 sensitive actions. No input filter fully solves prompt injection.
+
+Two narrower limits worth knowing:
+
+- The homoglyph table maps 15 Cyrillic and Greek letters to Latin, in either case. Any other look-alike
+  (other scripts, or letters outside the table) is not mapped.
+- For `source="retrieved"` the `review` verdict cannot happen. The lowest rule weight is 0.5 and the block
+  threshold for retrieved text is 0.5, so any rule hit on retrieved text blocks. `review` only occurs for
+  user input.
 
 ## Next steps
 
