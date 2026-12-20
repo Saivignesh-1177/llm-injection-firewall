@@ -19,4 +19,4 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
-      - run: python -m pifw --eval data/eval.jsonl
+      - run: python -m pifw --eval data/eval.jsonl --min-precision 0.9 --min-recall 0.9

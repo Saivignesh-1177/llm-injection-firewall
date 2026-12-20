@@ -1,15 +1,13 @@
 """CLI: python -m pifw "text"  |  python -m pifw --eval data/eval.jsonl
 
-Exit codes: 0 allow or review, 2 block. With --eval: 0 at or above the gate, 1 below it.
+Exit codes: 0 allow or review, 2 block. With --eval: 0 when every threshold
+set with --min-precision / --min-recall is met (or none is set), 1 below one.
 """
 import argparse
 import json
 import sys
 
 from .scanner import scan
-
-# --eval exits 1 when precision or recall on the labeled set is below this.
-EVAL_GATE = 0.90
 
 
 def evaluate(path: str) -> dict:
@@ -41,15 +39,27 @@ def main(argv=None) -> int:
     ap.add_argument("text", nargs="?", help="text to scan (default: stdin)")
     ap.add_argument("--source", default="user", choices=["user", "retrieved"])
     ap.add_argument("--eval", metavar="JSONL", help="run the labeled evaluation set")
+    ap.add_argument("--min-precision", type=float, default=None, metavar="FLOAT",
+                    help="with --eval, exit 1 if precision is below this (default: no gate)")
+    ap.add_argument("--min-recall", type=float, default=None, metavar="FLOAT",
+                    help="with --eval, exit 1 if recall is below this (default: no gate)")
     args = ap.parse_args(argv)
+    thresholds = {"precision": args.min_precision, "recall": args.min_recall}
+    for name, threshold in thresholds.items():
+        if threshold is not None and not 0.0 <= threshold <= 1.0:
+            ap.error(f"--min-{name} must be between 0 and 1")
     if args.eval:
         metrics = evaluate(args.eval)
         print(json.dumps(metrics, indent=2))
-        low = [k for k in ("precision", "recall") if metrics[k] < EVAL_GATE]
-        if low:
-            print(f"eval gate failed: {', '.join(low)} below {EVAL_GATE:.2f}", file=sys.stderr)
+        failed = [f"{name} {metrics[name]:.3f} below --min-{name} {threshold:.3f}"
+                  for name, threshold in thresholds.items()
+                  if threshold is not None and metrics[name] < threshold]
+        if failed:
+            print(f"eval gate failed: {'; '.join(failed)}", file=sys.stderr)
             return 1
         return 0
+    if any(threshold is not None for threshold in thresholds.values()):
+        ap.error("--min-precision and --min-recall require --eval")
     text = args.text if args.text is not None else sys.stdin.read()
     res = scan(text, source=args.source)
     print(json.dumps({"verdict": res.verdict, "score": res.score,
